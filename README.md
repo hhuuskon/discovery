@@ -10,3 +10,6 @@ Veridis Quo → Veri Dis Quo → Very Dis Quo → Very Dis Co → Very Disco →
 - Kaikki äänet syntetisoidaan selaimessa Web Audio API:lla, eikä peli käytä ulkoisia äänitiedostoja.
 
 Avaa `index.html` selaimessa. Koko peli on yhdessä tiedostossa.
+
+Peli julkaistaan GitHub Pagesiin automaattisesti, kun muutoksia viedään `main`-haaraan:
+`https://hhuuskon.github.io/very-disco/`
