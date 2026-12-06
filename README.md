@@ -12,4 +12,4 @@ Veridis Quo → Veri Dis Quo → Very Dis Quo → Very Dis Co → Very Disco →
 Avaa `index.html` selaimessa. Koko peli on yhdessä tiedostossa.
 
 Peli julkaistaan GitHub Pagesiin automaattisesti, kun muutoksia viedään `main`-haaraan:
-`https://hhuuskon.github.io/very-disco/`
+`https://hhuuskon.github.io/discovery/`
