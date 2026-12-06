@@ -123,7 +123,8 @@ label.cal input{accent-color:var(--pink);width:160px}
 .fbtn{justify-content:center}
 .fbtn button:not(.main){background:rgba(0,0,0,.55)}
 .kan{position:absolute;right:5vw;bottom:6vh;z-index:5;font-size:clamp(50px,9vw,110px);color:#e4002b;-webkit-text-stroke:0;border:8px solid #e4002b;border-radius:50%;width:1.7em;height:1.7em;display:grid;place-items:center;background:rgba(255,255,255,.85);rotate:-12deg}
-@media(max-width:760px){.grid{grid-template-columns:minmax(0,1fr)}.padwrap{max-width:420px}#sfx{bottom:17vh}}
+@media(orientation:portrait){#sfx{bottom:calc(15vh + 76px);right:4vw}}
+@media(max-width:760px){.grid{grid-template-columns:minmax(0,1fr)}.padwrap{max-width:420px}#sfx{bottom:calc(15vh + 76px);right:4vw}}
 @media(prefers-reduced-motion:reduce){.floor i{transition:none}.ch.hot{animation:none}}
 </style>
 </head>
