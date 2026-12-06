@@ -108,6 +108,21 @@ label.cal input{accent-color:var(--pink);width:160px}
 #ttl .fi{display:inline-block;margin-top:18px;background:#000;color:#fff;font-weight:700;font-size:clamp(16px,2.4vw,24px);padding:6px 18px}
 #ttl .gl{display:block;margin-top:8px;font-size:14px;color:#000;font-weight:600}
 .skip{position:absolute;right:16px;top:calc(11vh + 10px);z-index:6;font-size:13px;color:#fff;background:rgba(0,0,0,.5);padding:4px 10px;border-radius:99px}
+#fin{background:#120418;cursor:default}
+#fin canvas{z-index:2;pointer-events:none}
+.beams{position:absolute;left:50%;top:-10%;width:220vmax;height:220vmax;translate:-50% 0;background:repeating-conic-gradient(from 150deg at 50% 0%,rgba(255,61,139,.32) 0 5deg,transparent 5deg 15deg,rgba(185,163,255,.3) 15deg 20deg,transparent 20deg 30deg,rgba(255,210,63,.28) 30deg 35deg,transparent 35deg 45deg);transform-origin:50% 0;animation:sweep 3.2s ease-in-out infinite alternate,hue 4s linear infinite;z-index:1}
+@keyframes sweep{from{transform:rotate(-14deg)}to{transform:rotate(14deg)}}
+@keyframes hue{to{filter:hue-rotate(360deg)}}
+.fball{position:absolute;left:50%;top:0;width:clamp(90px,16vmin,170px);aspect-ratio:1;border-radius:50%;translate:-50% 0;z-index:3;background:repeating-linear-gradient(0deg,transparent 0 9%,rgba(0,0,0,.3) 9% 10%),repeating-linear-gradient(90deg,transparent 0 9%,rgba(0,0,0,.3) 9% 10%),radial-gradient(circle at 35% 30%,#fff,#d9d3e6 22%,#8a7f9e 60%,#3b3048);box-shadow:0 0 60px #fff,0 0 140px var(--pink)}
+.fball::before{content:"";position:absolute;left:50%;bottom:100%;width:2px;height:40vh;background:#aaa}
+.fbox{position:relative;z-index:4;text-align:center;padding:16vh 16px 0}
+.fjp{font-size:clamp(44px,9vw,110px);color:var(--gold);rotate:-4deg}
+#fw{font-size:clamp(34px,11vw,160px);margin:2vh 0;filter:drop-shadow(0 0 24px rgba(255,61,139,.9)) drop-shadow(6px 6px 0 #000)}
+#fw .ch{background-image:linear-gradient(180deg,#fff 0%,#ffe1ef 40%,var(--pink) 55%,#fff 100%)}
+.ffi{display:inline-block;background:#000;color:#fff;font-weight:700;font-size:clamp(16px,2.4vw,24px);padding:8px 20px;margin-bottom:22px}
+.fbtn{justify-content:center}
+.fbtn button:not(.main){background:rgba(0,0,0,.55)}
+.kan{position:absolute;right:5vw;bottom:6vh;z-index:5;font-size:clamp(50px,9vw,110px);color:#e4002b;-webkit-text-stroke:0;border:8px solid #e4002b;border-radius:50%;width:1.7em;height:1.7em;display:grid;place-items:center;background:rgba(255,255,255,.85);rotate:-12deg}
 @media(max-width:760px){.grid{grid-template-columns:minmax(0,1fr)}.padwrap{max-width:420px}#sfx{bottom:17vh}}
 @media(prefers-reduced-motion:reduce){.floor i{transition:none}.ch.hot{animation:none}}
 </style>
@@ -164,6 +179,13 @@ label.cal input{accent-color:var(--pink);width:160px}
 </section>
 
 <div class="ov" id="ttl" hidden><div class="box"><div class="jpt ep" id="tep"></div><div class="jpt jt" id="tjt"></div><div class="fi" id="tfi"></div><span class="gl" id="tgl"></span></div><span class="skip">Ohita</span></div>
+<div class="ov" id="fin" hidden>
+  <div class="beams"></div><canvas id="conf"></canvas><div class="fball" id="fball"></div>
+  <div class="fbox"><div class="jpt fjp" id="fjp">おめでとう!</div><div class="word" id="fw"></div>
+    <div class="ffi">Onneksi olkoon! Veridis Quo = Very Disco = Discovery</div>
+    <div class="row fbtn"><button class="main" id="fagain">Pelaa uudelleen</button><button id="fclose">Sulje</button></div></div>
+  <div class="jpt kan" id="kan" hidden>完</div>
+</div>
 <div class="ov" id="cut" hidden>
   <canvas id="lines"></canvas>
   <div class="shake" id="shk">
@@ -220,10 +242,25 @@ function say(ja,en,{rate=1,pitch=1.3}={}){
     let done=false;const fin=()=>{if(!done){done=true;res();}};
     try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(jaVoice?ja:en);curUtt=u;
       if(jaVoice){u.voice=jaVoice;u.lang=jaVoice.lang;}else{if(enVoice)u.voice=enVoice;u.lang='en-US';}
-      u.rate=rate;u.pitch=pitch;u.volume=1;u.onend=fin;u.onerror=fin;speechSynthesis.speak(u);
+      u.rate=Math.min(rate,.92);u.pitch=1.2;u.volume=1;u.onend=fin; /* sama ääni kaikkialla: korkeampi pitch kuulosti peltipurkilta */
+      u.onerror=fin;speechSynthesis.speak(u);
       setTimeout(fin,7000);
     }catch(e){fin();}
   });
+}
+/* laulu biitin tahdissa: selaimen puheääni, ajoitettu iskuun. Viive opitaan onstart-tapahtumista. */
+let chantLat=.18,chantE=0;
+const hasVoice=()=>!!window.speechSynthesis&&!!(jaVoice||enVoice);
+function chantNow(k,tTarget){
+  try{ if(speechSynthesis.speaking||speechSynthesis.pending) return;
+    const u=new SpeechSynthesisUtterance(jaVoice?KANA[k]:CHIP[k]);curUtt=u;
+    if(jaVoice){u.voice=jaVoice;u.lang=jaVoice.lang;}else{if(enVoice)u.voice=enVoice;u.lang='en-US';}
+    u.rate=.92;u.pitch=1.2;u.volume=1;
+    const t0=performance.now();
+    u.onstart=()=>{const d=(performance.now()-t0)/1000;chantLat=Math.min(.6,Math.max(0,chantLat*.6+d*.4));};
+    speechSynthesis.speak(u);
+    if(ctx&&master){const t=Math.max(ctx.currentTime,tTarget-.05);master.gain.setTargetAtTime(.28,t,.04);master.gain.setTargetAtTime(.55,t+1.3,.2);}
+  }catch(e){}
 }
 const hush=()=>{try{speechSynthesis.cancel();}catch(e){}};
 const $=id=>document.getElementById(id);
@@ -276,7 +313,7 @@ function renderCard(){
     $('cn').textContent='Sarja katsottu';$('ct').textContent='Discovery!';
     $('cd').textContent='Veridis Quo → very disco → disco very → discovery. Albumin nimi oli piilossa kappaleen nimessä.';
     $('ranks').innerHTML=LV.map((x,i)=>`<li>${x.ep} <b>${ranks[i]||'–'}</b></li>`).join('');
-    B.append(btn('Katso uudelleen alusta',()=>{lvl=0;mode='idle';renderMain(false);renderCard();},true));
+    B.append(btn('Pelaa uudelleen',()=>{lvl=0;mode='idle';renderMain(false);startLevel();},true));
   }else if(mode==='result'){
     const P=LV[lvl-1];
     $('cn').textContent=`${P.ep} · Jakso ${lvl} valmis`;$('ct').innerHTML=`<span class="jp">${P.jp}</span>${P.t}`;$('cd').textContent=P.d;
@@ -287,7 +324,7 @@ function renderCard(){
   }else{
     $('cn').textContent=`Jakso ${lvl+1} / ${LV.length} · ${L.ep}`;$('ct').innerHTML=`<span class="jp">${L.jp}</span>${L.t}`;$('cd').textContent=L.hint;
     if(mode==='play') B.append(btn('Keskeytä',()=>{stopMusic();mode='idle';$('fb').textContent='';renderMain(false);renderCard();}));
-    else{B.append(btn('Aloita jakso',startLevel,true));B.append(btn('Ohita peli, näytä muunnos',()=>{lastRank='–';Object.assign(st,{p:0,g:0,m:0,best:0});runCut();}));}
+    else{B.append(btn('Aloita peli',startLevel,true));B.append(btn('Ohita peli, näytä muunnos',()=>{lastRank='–';Object.assign(st,{p:0,g:0,m:0,best:0});runCut();}));}
   }
   renderStats();drawDots(-1);
 }
@@ -338,14 +375,17 @@ function blip(ok){if(ctx)osc('square',ok?1320:220,ctx.currentTime,.002,.07,.09);
 const tE=e=>startT+e*iv/2;
 function schedule(e,t){
   const b=e%8,m=BASS[Math.floor(e/4)%8];
-  if((e<8||(e-8)%16<8)){const C=CHANT[Math.min(lvl,6)];C.forEach(([st,sy,len],k)=>{if(st===b)syl(t,sy,iv/2*len*.92,MEL[k]-12+(e>=8&&Math.floor((e-8)/16)%2?2:0));});}
+  if(!hasVoice()&&(e<8||(e-8)%16<8)){const C=CHANT[Math.min(lvl,6)];C.forEach(([st,sy,len],k)=>{if(st===b)syl(t,sy,iv/2*len*.92,MEL[k]-12+(e>=8&&Math.floor((e-8)/16)%2?2:0));});}
   if(e<8){ if(b%2===0) osc('square',b===0?1760:1320,t,.002,.12,.05); return; }
   if(b%2===0) kick(t); else {noise(t,7000,.16,.05);bass(t,m,iv*.4);}
   if(b===2||b===6) noise(t,1500,.3,.14);
   if(e%4===0) chord(t,m,iv*1.8);
   if(guide.has(e)) osc('sine',e===finE?1568:1046,t,.002,e===finE?.25:.09,.07);
 }
-function tick(){while(tE(schedE)<ctx.currentTime+.15){schedule(schedE,tE(schedE));schedE++;}}
+function tick(){
+  while(tE(schedE)<ctx.currentTime+.15){schedule(schedE,tE(schedE));schedE++;}
+  if(hasVoice()) while(tE(chantE)-ctx.currentTime<=chantLat+.03){ const tc=tE(chantE); if(tc>ctx.currentTime-.1) chantNow(Math.min(lvl,6),tc); chantE+=chantE===0?8:16; }
+}
 function stopMusic(){clearInterval(timer);timer=null;}
 const lat=()=>(ctx.outputLatency||ctx.baseLatency||0)+(+$('cal').value)/1000;
 
@@ -358,7 +398,7 @@ async function startLevel(){
   const L=LV[lvl];
   Object.assign(st,{p:0,g:0,m:0,combo:0,best:0,power:0});
   notes=[];guide=new Set();finE=null;lastBeat=-1;saidFull=false;fillV=0;
-  iv=60/L.bpm;startT=ctx.currentTime+.25;schedE=0;genE=8;
+  iv=60/L.bpm;startT=ctx.currentTime+.25;schedE=0;genE=8;chantE=0;
   mode='play';timer=setInterval(tick,25);tick();
   renderMain(false);renderCard();$('pad').focus({preventScroll:true});
 }
@@ -530,7 +570,8 @@ function revel(i,ok){
     if(e%4===0) chord(t,BASS[(Math.floor(e/4)*2)%8],q*4.2,.05);
     if(b%2===0) kick(t,.45); else noise(t,7000,.1,.05);
     if(b===2||b===6) noise(t,1500,.18,.14);
-    C.forEach(([st,sy,len],k)=>{if(st===b)syl(t,sy,q*len*.92,MEL[k]-12+(e>=8?2:0));});
+    if(!hasVoice()) C.forEach(([st,sy,len],k)=>{if(st===b)syl(t,sy,q*len*.92,MEL[k]-12+(e>=8?2:0));});
+    else if(b===0) setTimeout(()=>{if(ok())chantNow(i+1,t);},Math.max(0,(t-ctx.currentTime-chantLat)*1000));
     if(b%2===0&&!reduce) setTimeout(()=>{if(ok())$('cw').animate([{transform:'scale(1.07)'},{transform:'none'}],{duration:q*1800,easing:'ease-out'});},(t-ctx.currentTime)*1000);
   }
   return sleep(16*q*1000+500);
@@ -541,8 +582,69 @@ function finishCut(i){
   if(lastRank!=='–'){const order='SABC';if(!ranks[i]||order.indexOf(lastRank)<order.indexOf(ranks[i]))ranks[i]=lastRank;try{localStorage.setItem('vd-ranks',JSON.stringify(ranks));}catch(e){}}
   $('fb').textContent='';
   renderMain(true);renderCard();$('btns').querySelector('.main')?.focus({preventScroll:true});
+  if(i===LV.length-1) setTimeout(finale,200);
 }
 function skipOverlay(){ if(!$('ttl').hidden&&titleEnd) titleEnd(); else if(!$('cut').hidden&&cutEnd) cutEnd(); }
+/* ---------- Loppujuhla ---------- */
+let finBus=null,finOn=false,finTimers=[];
+function finale(){
+  initAudio();finOn=true;const ov=$('fin');ov.hidden=false;$('kan').hidden=true;
+  $('fw').innerHTML=[...'DISCOVERY'].map(c=>`<span class="ch">${c}</span>`).join('');
+  const letters=[...$('fw').children];
+  if(!reduce){
+    letters.forEach((e,k)=>e.animate([{transform:'translateY(-120vh) rotate(-40deg)'},{transform:'translateY(8%) scaleY(.8)',offset:.8},{transform:'none'}],{duration:650,delay:700+k*110,fill:'backwards',easing:'cubic-bezier(.3,1.3,.5,1)'})
+      .onfinish=()=>e.animate([{transform:'none'},{transform:'translateY(-14%)'},{transform:'none'}],{duration:500,delay:k*70,iterations:Infinity}));
+    $('fball').animate([{transform:'translateY(-120%)'},{transform:'translateY(14px)'}],{duration:1400,easing:'cubic-bezier(.3,1.4,.5,1)',fill:'forwards'});
+    $('fball').animate([{backgroundPosition:'0 0,0 0,0 0'},{backgroundPosition:'0 0,200px 0,0 0'}],{duration:1500,iterations:Infinity});
+    $('fjp').animate([{transform:'scale(4) rotate(20deg)',opacity:0},{transform:'scale(.9)',opacity:1,offset:.6},{transform:'none'}],{duration:600,delay:2000,fill:'backwards'});
+    ov.animate([{filter:'brightness(4)'},{filter:'none'}],{duration:700});
+  }
+  /* musiikki: fanfaari, 8 tahtia juhlagroovea, yleisön hurraus */
+  const real=master;finBus=ctx.createGain();finBus.gain.value=1;finBus.connect(real);master=finBus;
+  const q=60/124/2,t0=ctx.currentTime+.05,PR=[45,41,43,45];
+  const brass=(t,m,len,v=.06)=>[0,4,7,12].forEach(x=>{osc('sawtooth',hz(m+24+x),t,.03,v,len);osc('square',hz(m+12+x),t,.03,v*.4,len);});
+  brass(t0,45,.18);brass(t0+.2,45,.18);brass(t0+.4,48,.18);brass(t0+.6,52-12,1.2,.08);impact(t0+.6,45);
+  const g0=t0+1.9;
+  for(let e=0;e<64;e++){const t=g0+e*q,b=e%8,m=PR[Math.floor(e/8)%4];
+    if(b%2===0) kick(t); else {noise(t,6000,.22,.12);bass(t,m+12,q*.8);}
+    if(b===2||b===6) noise(t,1500,.35,.15);
+    if(b===0) brass(t,m,q*1.6,.05);
+    if(b===3||b===6) brass(t,m,q*.6,.035);
+    bass(t,m,q*.45);
+  }
+  const crowd=(t,d)=>{const sN=ctx.createBufferSource(),f=ctx.createBiquadFilter(),g=ctx.createGain();sN.buffer=noiseBuf;sN.loop=true;f.type='bandpass';f.frequency.value=1100;f.Q.value=.6;
+    g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.22,t+.8);g.gain.setValueAtTime(.22,t+d-1.2);g.gain.exponentialRampToValueAtTime(.0001,t+d);sN.connect(f).connect(g).connect(master);sN.start(t);sN.stop(t+d+.1);};
+  crowd(t0+.6,4.5);crowd(g0+56*q,5);
+  master=real;
+  const at=(t,fn)=>finTimers.push(setTimeout(()=>{if(finOn)fn();},Math.max(0,(t-ctx.currentTime)*1000)));
+  at(t0+.7,()=>say('ディスカバリー! コングラチュレーション!','Discovery! Congratulations!',{rate:1,pitch:1.5}));
+  for(let bar=2;bar<8;bar+=2){const tb=g0+bar*8*q;at(tb-chantLat,()=>chantNow(6,tb));}
+  for(let bar=0;bar<8;bar++) at(g0+bar*8*q,()=>{fireworks(2+bar%3);if(!reduce)ov.animate([{filter:'brightness(1.6)'},{filter:'none'}],{duration:300});});
+  at(g0+64*q,()=>{say('ベリー・ディスコ! サンキュー!','Very disco! Thank you!',{rate:1,pitch:1.4});$('kan').hidden=false;
+    if(!reduce)$('kan').animate([{transform:'scale(5)',opacity:0},{transform:'scale(.9)',opacity:1,offset:.7},{transform:'none'}],{duration:450,easing:'ease-in'});impact(ctx.currentTime,45);});
+  confettiLoop();$('fagain').focus({preventScroll:true});
+}
+function closeFinale(){
+  finOn=false;finTimers.forEach(clearTimeout);finTimers=[];hush();
+  if(finBus){finBus.gain.setTargetAtTime(0,ctx.currentTime,.08);finBus=null;}
+  $('fin').hidden=true;conf=[];
+}
+const cc=$('conf'),cg=cc.getContext('2d');let conf=[];
+const CC=['#ff3d8b','#b9a3ff','#ffd23f','#ffffff','#38d9ff','#ff7a1a'];
+function fireworks(n){const w=innerWidth,h=innerHeight;for(let k=0;k<n;k++){const x=w*(.15+Math.random()*.7),y=h*(.15+Math.random()*.4),c=CC[(Math.random()*CC.length)|0];
+  for(let j=0;j<(reduce?10:46);j++){const a=j/46*6.283,v=3+Math.random()*4;conf.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,l:1,c,fw:1,s:3});}}}
+function confettiLoop(){
+  if(!finOn){cg.clearRect(0,0,cc.width,cc.height);return;}
+  const d=devicePixelRatio||1,w=innerWidth,h=innerHeight;if(cc.width!==w*d){cc.width=w*d;cc.height=h*d;cg.setTransform(d,0,0,d,0,0);}
+  if(conf.length<(reduce?60:320)) for(let k=0;k<(reduce?1:5);k++) conf.push({x:Math.random()*w,y:-10,vx:(Math.random()-.5)*2,vy:2+Math.random()*3,r:Math.random()*6,vr:(Math.random()-.5)*.3,c:CC[(Math.random()*CC.length)|0],s:5+Math.random()*6,l:1});
+  cg.clearRect(0,0,w,h);
+  conf=conf.filter(p=>{p.x+=p.vx;p.y+=p.vy;if(p.fw){p.vy+=.06;p.vx*=.98;p.l-=.012;}else{p.r+=p.vr;p.vx+=Math.sin(p.y/40)*.03;}return p.y<h+20&&p.l>0;});
+  for(const p of conf){cg.globalAlpha=p.l;cg.fillStyle=p.c;
+    if(p.fw){cg.fillRect(p.x-1.5,p.y-1.5,3,3);}else{cg.save();cg.translate(p.x,p.y);cg.rotate(p.r);cg.fillRect(-p.s/2,-p.s/4,p.s,p.s/2);cg.restore();}}
+  cg.globalAlpha=1;requestAnimationFrame(confettiLoop);
+}
+$('fagain').addEventListener('click',()=>{closeFinale();lvl=0;mode='idle';renderMain(false);startLevel();});
+$('fclose').addEventListener('click',()=>{closeFinale();mode='idle';renderMain(false);renderCard();});
 $('ttl').addEventListener('pointerdown',skipOverlay);$('cut').addEventListener('pointerdown',skipOverlay);
 
 /* ---------- Syöte ---------- */
