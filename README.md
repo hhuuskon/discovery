@@ -1,4 +1,4 @@
-# Very Disco
+# Discovery
 
 Selaimessa toimiva rytmipeli, joka purkaa kappaleen nimen *Veridis Quo* kuudessa jaksossa albumin nimeksi *Discovery*:
 
