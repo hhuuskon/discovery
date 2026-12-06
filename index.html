@@ -31,9 +31,8 @@
 *{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Sora,system-ui,sans-serif;overflow-x:clip}
 .band{padding:clamp(20px,3.5vw,44px) max(5vw,16px)}
-header{display:flex;flex-wrap:wrap;gap:8px 24px;align-items:baseline;justify-content:space-between;max-width:1240px;margin:auto}
+header{display:flex;justify-content:center;max-width:1240px;margin:auto;text-align:center}
 h1{font:400 clamp(28px,4vw,44px)/1.05 Monoton,cursive;margin:0;color:var(--pink)}
-header p{margin:0;color:var(--mute);max-width:54ch}
 .stage{background:radial-gradient(120% 90% at 50% 0%,#4a1656 0%,var(--bg) 70%);border-block:1px solid var(--line)}
 .wordbox{position:relative;max-width:1240px;margin:auto;min-height:clamp(90px,15vw,180px);display:flex;align-items:center;justify-content:center}
 .word{display:flex;flex-wrap:nowrap;justify-content:center;align-items:center;font:400 clamp(26px,8.4vw,112px)/1 Monoton,cursive}
@@ -48,7 +47,7 @@ header p{margin:0;color:var(--mute);max-width:54ch}
 .steps button.done{border-color:var(--lil);color:var(--ink)}
 .steps button.now{background:var(--pink);border-color:var(--pink);color:#fff}
 .steps button:disabled{cursor:default;filter:none}
-.grid{max-width:1240px;margin:auto;display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:clamp(20px,4vw,48px);align-items:center}
+.grid{max-width:1040px;margin:auto;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(20px,4vw,48px);align-items:center}
 .padwrap{max-width:520px;width:100%;margin:auto}
 .pad{position:relative;aspect-ratio:1;border-radius:24px;overflow:hidden;cursor:pointer;touch-action:manipulation;user-select:none;-webkit-user-select:none;background:#14051a}
 .pad:focus-visible{outline:3px solid var(--lil);outline-offset:4px}
@@ -91,7 +90,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--lil);outline-of
 button:hover{filter:brightness(1.12)}
 label.cal{display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-size:14px;color:var(--mute);margin-top:18px}
 label.cal input{accent-color:var(--pink);width:160px}
-.how{max-width:1240px;margin:auto;color:var(--mute);font-size:15px}
+.how{max-width:62ch;margin:auto;color:var(--mute);font-size:15px;text-align:center}
 .how kbd{font:600 13px Sora,sans-serif;border:1px solid var(--line);border-radius:6px;padding:1px 6px;color:var(--ink)}
 
 /* ---- välinäytökset ---- */
@@ -138,7 +137,7 @@ label.cal input{accent-color:var(--pink);width:160px}
 .fbtn button:not(.main){background:rgba(0,0,0,.55)}
 .kan{position:absolute;right:5vw;bottom:6vh;z-index:5;font-size:clamp(50px,9vw,110px);color:#e4002b;-webkit-text-stroke:0;border:8px solid #e4002b;border-radius:50%;width:1.7em;height:1.7em;display:grid;place-items:center;background:rgba(255,255,255,.85);rotate:-12deg}
 @media(orientation:portrait){#sfx{bottom:calc(15vh + 76px);right:4vw}}
-@media(max-width:760px){.grid{grid-template-columns:minmax(0,1fr)}.padwrap{max-width:420px}#sfx{bottom:calc(15vh + 76px);right:4vw}}
+@media(max-width:760px){.grid{grid-template-columns:minmax(0,1fr)}.card{text-align:center}.card p{margin-inline:auto}.stats,.row,.rank,label.cal{justify-content:center}.ranks li{text-align:left}.padwrap{max-width:420px}#sfx{bottom:calc(15vh + 76px);right:4vw}}
 @media(prefers-reduced-motion:reduce){.floor i{transition:none}.ch.hot{animation:none}}
 </style>
 </head>
@@ -146,7 +145,6 @@ label.cal input{accent-color:var(--pink);width:160px}
 <div class="band">
   <header>
     <h1>Discovery</h1>
-    <p>Kappaleen nimi <em>Veridis Quo</em> kätkee sisäänsä koko albumin nimen. Kuusi jaksoa, jokaisessa yksi muunnos. Pidä rytmi, lataa muunnosvoima ja osu kultaiseen iskuun.</p>
   </header>
 </div>
 
