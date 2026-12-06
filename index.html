@@ -223,11 +223,11 @@ const LV=[
   hint:'Neljäs isku on tauko: älä lyö silloin.',d:'Veri kuulostaa englannin sanalta very. I vaihtuu Y:ksi.'},
  {ep:'第三話',jp:'衝撃',gl:'shōgeki = isku',t:'Quo → Co',sfx:'ドンッ!',fx:'impact',c:'#ff7a1a',bpm:104,pat:'.x.x.x.x.x.x.x.x',hot:['Q','U'],
   hint:'Väli-iskut: lyö rumpujen välissä, hi-hatin kohdalla.',d:'Quo lausutaan suunnilleen ”kou”. Kirjoitetaan se lyhyemmin: co.'},
- {ep:'第四話',jp:'合体',gl:'gattai = yhdistyminen',t:'Dis + Co',sfx:'ガシーン!',fx:'gattai',c:'#0096ff',bpm:108,pat:'x.xxx.x.x.xxx.x.',hot:['S','C'],
-  hint:'Tuplalyönnit: osa iskuista tulee kahdesti nopeasti peräkkäin.',d:'Dis ja co liittyvät yhteen: disco. Nimi sanoo siis ”very disco”.'},
- {ep:'第五話',jp:'逆転',gl:'gyakuten = käänne',t:'Käännä järjestys',sfx:'シュバッ!',fx:'swap',c:'#e0a800',bpm:112,pat:'x..x..x.x..x..x.',hot:['V','E','R','Y'],
-  hint:'Synkooppi: kolme, kolme, kaksi. Kuuntele puupalikkaa.',d:'Vaihdetaan sanojen paikkaa: disco very.'},
- {ep:'最終話',jp:'覚醒',gl:'kakusei = herääminen',t:'Discovery',sfx:'ドドドド',fx:'awaken',c:'#ff3d8b',bpm:118,pat:'x.x.xxx..x.x.xx.',hot:['O','V'],
+ {ep:'第四話',jp:'合体',gl:'gattai = yhdistyminen',t:'Dis + Co',sfx:'ガシーン!',fx:'gattai',c:'#0096ff',bpm:104,pat:'x.x.x.xxx.x.x.xx',hot:['S','C'],
+  hint:'Lyö jokaisella iskulla, ja tahdin lopussa kahdesti: yks, kaks, kol, nel-jä.',d:'Dis ja co liittyvät yhteen: disco. Nimi sanoo siis ”very disco”.'},
+ {ep:'第五話',jp:'逆転',gl:'gyakuten = käänne',t:'Käännä järjestys',sfx:'シュバッ!',fx:'swap',c:'#e0a800',bpm:104,sing:1,pat:'xx.xx...xx.xx...',hot:['V','E','R','Y'],
+  hint:'Lyö robotin laulun tahdissa: ve-ri, dis-co. Tahdin loppu on tauko.',d:'Vaihdetaan sanojen paikkaa: disco very.'},
+ {ep:'最終話',jp:'覚醒',gl:'kakusei = herääminen',t:'Discovery',sfx:'ドドドド',fx:'awaken',c:'#ff3d8b',bpm:112,pat:'x.x.xxx..x.x.xx.',hot:['O','V'],
   hint:'Loppuhuipennus: kaikki kuviot sekaisin, tempo kovimmillaan.',d:'Väli katoaa ja jäljelle jää albumin nimi. Kappaleen nimi oli koko ajan levyn nimi sekoitettuna.'}
 ];
 const NEED=12;
@@ -374,7 +374,7 @@ function blip(ok){if(ctx)osc('square',ok?1320:220,ctx.currentTime,.002,.07,.09);
 const tE=e=>startT+e*iv/2;
 function schedule(e,t){
   const b=e%8,m=BASS[Math.floor(e/4)%8];
-  if((e<8||(e-8)%16<8)){const C=CHANT[Math.min(lvl,6)];C.forEach(([st,sy,len],k)=>{if(st===b)syl(t,sy,iv/2*len*.92,MEL[k]-12+(e>=8&&Math.floor((e-8)/16)%2?2:0));});}
+  if((e<8||(e-8)%16<8||LV[lvl]?.sing)){const C=CHANT[Math.min(lvl,6)];C.forEach(([st,sy,len],k)=>{if(st===b)syl(t,sy,iv/2*len*.92,MEL[k]-12+(e>=8&&Math.floor((e-8)/16)%2?2:0));});}
   if(e<8){ if(b%2===0) osc('square',b===0?1760:1320,t,.002,.12,.05); return; }
   if(b%2===0) kick(t); else {noise(t,7000,.16,.05);bass(t,m,iv*.4);}
   if(b===2||b===6) noise(t,1500,.3,.14);
