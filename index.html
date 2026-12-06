@@ -77,8 +77,6 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--lil);outline-of
 button:hover{filter:brightness(1.12)}
 label.cal{display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-size:14px;color:var(--mute);margin-top:18px}
 label.cal input{accent-color:var(--pink);width:160px}
-.tg{display:flex;flex-wrap:wrap;gap:8px 18px;margin-top:12px;font-size:14px;color:var(--mute)}
-.tg label{display:flex;align-items:center;gap:8px;min-height:32px;cursor:pointer}.tg input{accent-color:var(--pink);width:18px;height:18px}
 .how{max-width:1240px;margin:auto;color:var(--mute);font-size:15px}
 .how kbd{font:600 13px Sora,sans-serif;border:1px solid var(--line);border-radius:6px;padding:1px 6px;color:var(--ink)}
 
@@ -157,13 +155,12 @@ label.cal input{accent-color:var(--pink);width:160px}
       <ul class="ranks" id="ranks"></ul>
       <div class="row" id="btns"></div>
       <label class="cal">Viiveen korjaus <input type="range" id="cal" min="-150" max="150" step="5" value="0"> <span id="calv">0 ms</span></label>
-      <div class="tg"><label><input type="checkbox" id="optSpeak" checked> Kuuluttaja (japanienglanti)</label><label><input type="checkbox" id="optChant" checked> Robottilaulu biitin tahdissa</label></div>
     </div>
   </div>
 </section>
 
 <section class="band" style="padding-top:0">
-  <p class="how">Paina <kbd>välilyöntiä</kbd>, klikkaa tai napauta peilipalloa, kun rengas osuu pallon reunaan. Jokaisella jaksolla on oma kuvionsa, jonka näet palkista pallon alla ja kuulet puupalikan äänenä. Täydellinen osuma on alle 55 ms päässä, hyvä alle 120 ms. Kun muunnosvoima on täynnä, tulee kultainen isku: osu siihen, niin muunnos tapahtuu. Välinäytöksen voi ohittaa välilyönnillä tai klikkaamalla. Jos osumat tuntuvat aina myöhästyvän, säädä viiveen korjausta. Biitti tehdään selaimessa, se ei ole alkuperäistä kappaletta.</p>
+  <p class="how">Paina <kbd>välilyöntiä</kbd>, klikkaa tai napauta peilipalloa, kun rengas osuu pallon reunaan. Jokaisella jaksolla on oma rytmi, jonka näet palkista pallon alla. Kun muunnosvoima on täynnä, tulee kultainen isku: osu siihen, niin muunnos tapahtuu.</p>
 </section>
 
 <div class="ov" id="ttl" hidden><div class="box"><div class="jpt ep" id="tep"></div><div class="jpt jt" id="tjt"></div><div class="fi" id="tfi"></div><span class="gl" id="tgl"></span></div><span class="skip">Ohita</span></div>
@@ -212,17 +209,23 @@ const CHANT=[
  [[0,'dis',1],[1,'ko',1],[3,'ve',1],[4,'ri',2]],
  [[0,'dis',1],[1,'ko',1],[2,'ve',1],[3,'ri',2]]];
 const MEL=[69,72,71,67];
-const opt={speak:true,chant:true};
-try{const o=JSON.parse(localStorage.getItem('vd-opt')||'{}');Object.assign(opt,o);}catch(e){}
 let jaVoice=null,enVoice=null;
 function pickVoices(){try{const v=speechSynthesis.getVoices();jaVoice=v.find(x=>/^ja/i.test(x.lang))||null;enVoice=v.find(x=>/^en/i.test(x.lang))||null;}catch(e){}}
 try{pickVoices();speechSynthesis.onvoiceschanged=pickVoices;}catch(e){}
+/* say palauttaa lupauksen, joka täyttyy kun kuuluttaja on puhunut loppuun (varalla aikaraja) */
+let curUtt=null;
 function say(ja,en,{rate=1,pitch=1.3}={}){
-  if(!opt.speak||!window.speechSynthesis) return;
-  try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(jaVoice?ja:en);
-    if(jaVoice){u.voice=jaVoice;u.lang=jaVoice.lang;}else{if(enVoice)u.voice=enVoice;u.lang='en-US';}
-    u.rate=rate;u.pitch=pitch;u.volume=1;speechSynthesis.speak(u);}catch(e){}
+  return new Promise(res=>{
+    if(!window.speechSynthesis) return res();
+    let done=false;const fin=()=>{if(!done){done=true;res();}};
+    try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(jaVoice?ja:en);curUtt=u;
+      if(jaVoice){u.voice=jaVoice;u.lang=jaVoice.lang;}else{if(enVoice)u.voice=enVoice;u.lang='en-US';}
+      u.rate=rate;u.pitch=pitch;u.volume=1;u.onend=fin;u.onerror=fin;speechSynthesis.speak(u);
+      setTimeout(fin,7000);
+    }catch(e){fin();}
+  });
 }
+const hush=()=>{try{speechSynthesis.cancel();}catch(e){}};
 const $=id=>document.getElementById(id);
 const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const sleep=ms=>new Promise(r=>setTimeout(r,reduce?Math.min(ms,250):ms));
@@ -335,7 +338,7 @@ function blip(ok){if(ctx)osc('square',ok?1320:220,ctx.currentTime,.002,.07,.09);
 const tE=e=>startT+e*iv/2;
 function schedule(e,t){
   const b=e%8,m=BASS[Math.floor(e/4)%8];
-  if(opt.chant&&(e<8||(e-8)%16<8)){const C=CHANT[Math.min(lvl,6)];C.forEach(([st,sy,len],k)=>{if(st===b)syl(t,sy,iv/2*len*.92,MEL[k]-12+(e>=8&&Math.floor((e-8)/16)%2?2:0));});}
+  if((e<8||(e-8)%16<8)){const C=CHANT[Math.min(lvl,6)];C.forEach(([st,sy,len],k)=>{if(st===b)syl(t,sy,iv/2*len*.92,MEL[k]-12+(e>=8&&Math.floor((e-8)/16)%2?2:0));});}
   if(e<8){ if(b%2===0) osc('square',b===0?1760:1320,t,.002,.12,.05); return; }
   if(b%2===0) kick(t); else {noise(t,7000,.16,.05);bass(t,m,iv*.4);}
   if(b===2||b===6) noise(t,1500,.3,.14);
@@ -457,9 +460,11 @@ function playTitle(i){
       $('tep').animate([{transform:'scale(2.2)',opacity:0},{transform:'scale(.95)',opacity:1,offset:.6},{transform:'none'}],{duration:500,easing:'ease-out'});
       $('tjt').animate([{transform:'translateX(-60vw)'},{transform:'none'}],{duration:450,delay:250,fill:'backwards',easing:'cubic-bezier(.2,.9,.2,1)'});}
     if(ctx){const t=ctx.currentTime;osc('sawtooth',hz(57),t,.01,.12,.25);osc('sawtooth',hz(64),t+.12,.01,.12,.25);osc('sawtooth',hz(69),t+.24,.01,.14,.6);kick(t+.24,.8);}
-    say(`${EPK[i]}! ${KANA[i]}!`,`${EPE[i]}! ${CHIP[i]}!`,{rate:1.05,pitch:1.4});
-    const end=()=>{if(tok!==cutTok)return;cutTok++;ov.hidden=true;res();};
-    titleEnd=end;setTimeout(end,1700);
+    const spoken=say(`${EPK[i]}! ${KANA[i]}!`,`${EPE[i]}! ${CHIP[i]}!`,{rate:1.05,pitch:1.4});
+    const end=skip=>{if(tok!==cutTok)return;cutTok++;if(skip)hush();ov.hidden=true;res();};
+    titleEnd=()=>end(true);
+    /* musiikki alkaa vasta, kun kuuluttaja on puhunut loppuun ja pitänyt pienen tauon */
+    Promise.all([sleep(1700),spoken.then(()=>sleep(600))]).then(()=>end(false));
   });
 }
 let titleEnd=null,cutEnd=null;
@@ -470,15 +475,20 @@ async function runCut(){
   $('kanji').innerHTML=`${L.jp}<small>${L.gl}</small>`;$('sfx').textContent='';$('sub').innerHTML='';
   flip($('cw'),W[i],{hot:[]});
   ov.hidden=false;lineMode=L.fx==='swap'?'h':L.fx==='awaken'?'w':'r';drawLines();
-  cutEnd=()=>{ if(!ok())return; cutTok++;finishCut(i); };
-  const t0=ctx.currentTime;riser(t0,1.15);
+  cutEnd=()=>{ if(!ok())return; cutTok++;hush();finishCut(i); };
   if(!reduce){document.querySelectorAll('#cut .lb').forEach(b=>b.animate([{transform:'scaleY(0)'},{transform:'none'}],{duration:350,easing:'ease-out'}));
     $('cw').animate([{transform:'scale(.6)',opacity:0},{transform:'scale(1.08)',opacity:1,offset:.7},{transform:'none'}],{duration:500});
     $('kanji').animate([{transform:'translateX(-40vw)'},{transform:'none'}],{duration:500,delay:200,fill:'backwards',easing:'cubic-bezier(.2,.9,.2,1)'});}
   await sleep(650);if(!ok())return;
   $('cw').querySelectorAll('.ch').forEach(e=>{if(L.hot.includes(e.dataset.id))e.classList.add('new');});
-  if(!reduce) $('cw').animate([{transform:'none'},{transform:'scale(1.03) translateX(-3px)'},{transform:'scale(1.03) translateX(3px)'},{transform:'none'}],{duration:120,iterations:4});
-  await sleep(550);if(!ok())return;
+  /* kuuluttaja lausuu ensin vanhan sanan rauhassa */
+  const pad0=ctx.currentTime;chord(pad0,[45,41,48,43,45,45][i],2.2,.03);
+  await Promise.all([say(`${KANA[i]}…`,`${CHIP[i]}…`,{rate:.9,pitch:1.2}),sleep(900)]);if(!ok())return;
+  await sleep(250);if(!ok())return;
+  /* jännite nousee */
+  riser(ctx.currentTime,1.15);
+  if(!reduce) $('cw').animate([{transform:'none'},{transform:'scale(1.03) translateX(-3px)'},{transform:'scale(1.03) translateX(3px)'},{transform:'none'}],{duration:120,iterations:9});
+  await sleep(1150);if(!ok())return;
   /* isku */
   impact(ctx.currentTime,[45,41,48,43,45,45][i]);wordFlash();shake(L.fx==='impact'||L.fx==='awaken'?26:14);
   const fresh=freshOf(i+1),base={animate:true,fresh};
@@ -501,14 +511,29 @@ async function runCut(){
         $('cw').querySelectorAll('.ch').forEach(e=>e.classList.add('new'));if(ctx)impact(ctx.currentTime,45);},900);}
   })[L.fx]();
   $('sfx').textContent=L.sfx;
-  setTimeout(()=>{if(ok())say(`${KANA[i+1]}!`,`${CHIP[i+1]}!`,{rate:L.fx==='awaken'?.8:1.1,pitch:1.6});},L.fx==='awaken'?950:150);
+  let spoken=Promise.resolve();
+  setTimeout(()=>{if(ok())spoken=say(`${KANA[i+1]}!`,`${CHIP[i+1]}!`,{rate:L.fx==='awaken'?.8:1.1,pitch:1.6});},L.fx==='awaken'?950:150);
   if(!reduce)$('sfx').animate([{transform:'scale(3) rotate(-25deg)',opacity:0},{transform:'scale(.9)',opacity:1,offset:.5},{transform:'scale(1.05)',offset:.75},{transform:'none'}],{duration:450,easing:'ease-out'});
   await sleep(L.fx==='awaken'?1500:900);if(!ok())return;
   $('sub').innerHTML=`<span class="jp">${L.jp}</span>${CHIP[i]} → ${CHIP[i+1]}`;
   if(!reduce)$('sub').animate([{transform:'translateX(-100%)'},{transform:'none'}],{duration:400,easing:'cubic-bezier(.2,.9,.2,1)'});
   if(L.fx==='awaken'){$('sfx').textContent='ディスカバリー!';}
-  await sleep(1500);if(!ok())return;
+  await sleep(1200);if(!ok())return;
+  await spoken;await sleep(250);if(!ok())return;
+  /* fiilistely: robotti laulaa uutta sanaa kaksi tahtia rauhallisen groovin päällä */
+  await revel(i,ok);if(!ok())return;
   cutEnd();
+}
+function revel(i,ok){
+  const L=LV[i],q=60/L.bpm/2,t0=ctx.currentTime+.08,C=CHANT[i+1];
+  for(let e=0;e<16;e++){const t=t0+e*q,b=e%8;
+    if(e%4===0) chord(t,BASS[(Math.floor(e/4)*2)%8],q*4.2,.05);
+    if(b%2===0) kick(t,.45); else noise(t,7000,.1,.05);
+    if(b===2||b===6) noise(t,1500,.18,.14);
+    C.forEach(([st,sy,len],k)=>{if(st===b)syl(t,sy,q*len*.92,MEL[k]-12+(e>=8?2:0));});
+    if(b%2===0&&!reduce) setTimeout(()=>{if(ok())$('cw').animate([{transform:'scale(1.07)'},{transform:'none'}],{duration:q*1800,easing:'ease-out'});},(t-ctx.currentTime)*1000);
+  }
+  return sleep(16*q*1000+500);
 }
 function finishCut(i){
   lineMode=null;$('cut').hidden=true;$('fx').innerHTML='';
@@ -528,7 +553,6 @@ document.addEventListener('keydown',e=>{
   if(e.target.tagName==='BUTTON'&&mode!=='play') return;
   e.preventDefault();tap();
 });
-for(const [k,id] of [['speak','optSpeak'],['chant','optChant']]){const el=$(id);el.checked=opt[k];el.addEventListener('change',()=>{opt[k]=el.checked;if(k==='speak'&&!el.checked)try{speechSynthesis.cancel();}catch(e){}try{localStorage.setItem('vd-opt',JSON.stringify(opt));}catch(e){}});}
 $('cal').addEventListener('input',e=>$('calv').textContent=e.target.value+' ms');
 
 renderMain(false);renderCard();
