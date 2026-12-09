@@ -88,6 +88,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--lil);outline-of
 button:hover{filter:brightness(1.12)}
 label.cal{display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-size:14px;color:var(--mute);margin-top:18px}
 label.cal input{accent-color:var(--pink);width:160px}
+.padinfo{margin:12px 0 0;font-size:14px;color:var(--gold)}
 .how{max-width:62ch;margin:auto;color:var(--mute);font-size:15px;text-align:center}
 .how kbd{font:600 13px Sora,sans-serif;border:1px solid var(--line);border-radius:6px;padding:1px 6px;color:var(--ink)}
 
@@ -181,12 +182,13 @@ label.cal input{accent-color:var(--pink);width:160px}
       <ul class="ranks" id="ranks"></ul>
       <div class="row" id="btns"></div>
       <label class="cal">Viiveen korjaus <input type="range" id="cal" min="-150" max="150" step="5" value="0"> <span id="calv">0 ms</span></label>
+      <p class="padinfo" id="padinfo" hidden></p>
     </div>
   </div>
 </section>
 
 <section class="band" style="padding-top:0">
-  <p class="how">Paina <kbd>välilyöntiä</kbd>, klikkaa tai napauta peilipalloa, kun rengas osuu pallon reunaan. Jokaisella jaksolla on oma rytmi, jonka näet palkista pallon alla. Kun muunnosvoima on täynnä, tulee kultainen isku: osu siihen, niin muunnos tapahtuu.</p>
+  <p class="how">Paina <kbd>välilyöntiä</kbd>, klikkaa tai napauta peilipalloa, kun rengas osuu pallon reunaan. Jokaisella jaksolla on oma rytmi, jonka näet palkista pallon alla. Kun muunnosvoima on täynnä, tulee kultainen isku: osu siihen, niin muunnos tapahtuu. Voit pelata myös taiko-rumpuohjaimella tai muulla peliohjaimella: liitä se, paina mitä tahansa painiketta, ja jokainen osuma lasketaan lyönniksi. Näppäimistönä näkyvät rummut toimivat näppäimillä <kbd>D</kbd> <kbd>F</kbd> <kbd>J</kbd> <kbd>K</kbd>.</p>
 </section>
 
 <div class="ov" id="ttl" hidden><div class="box"><div class="jpt ep" id="tep"></div><div class="jpt jt" id="tjt"></div><div class="fi" id="tfi"></div><span class="gl" id="tgl"></span></div><span class="skip">Ohita</span></div>
@@ -410,10 +412,10 @@ function judge(n,res,off){
   else if(st.power>=NEED&&!finE){if(!saidFull){saidFull=true;say('パワー・マックス! ゴー!','Power max! Go!',{rate:1.15,pitch:1.6});}fb.innerHTML='Muunnos valmis!<small>Osu kultaiseen iskuun</small>';fb.style.color='var(--gold)';}
   renderStats();
 }
-function tap(){
+function tap(lag=0){
   if(mode==='idle'||mode==='result'){ $('btns').querySelector('.main')?.click(); return; }
   if(mode!=='play') return;
-  const tt=ctx.currentTime-lat();let best=null,bd=1;
+  const tt=ctx.currentTime-lat()-lag;let best=null,bd=1;
   for(const n of notes) if(!n.j){const d=Math.abs(tt-n.t);if(d<bd){bd=d;best=n;}}
   if(best&&bd<.12){const off=(tt-best.t)*1000;blip(true);judge(best,bd<.055?'perfect':'good',off);}
   else{blip(false);judge({},'miss',best&&bd<.3?(tt-best.t)*1000:null);}
@@ -644,12 +646,40 @@ $('ttl').addEventListener('pointerdown',skipOverlay);$('cut').addEventListener('
 
 /* ---------- Syöte ---------- */
 $('pad').addEventListener('pointerdown',e=>{e.preventDefault();initAudio();tap();});
+const DRUMKEYS=['KeyD','KeyF','KeyJ','KeyK'];
 document.addEventListener('keydown',e=>{
-  if(e.code!=='Space'||e.repeat||e.target.tagName==='INPUT') return;
+  if(e.repeat||e.target.tagName==='INPUT') return;
+  /* rumpuohjaimet, jotka näkyvät näppäimistönä (D F J K) */
+  if(DRUMKEYS.includes(e.code)&&!e.ctrlKey&&!e.metaKey&&!e.altKey){ if(mode==='play'||mode==='idle'||mode==='result'){e.preventDefault();tap();} return; }
+  if(e.code!=='Space') return;
   if(mode==='title'||mode==='cut'){e.preventDefault();skipOverlay();return;}
   if(e.target.tagName==='BUTTON'&&mode!=='play') return;
   e.preventDefault();tap();
 });
+/* ---------- Taiko-rumpu ja muut peliohjaimet (Gamepad API) ----------
+   Mikä tahansa painike tai rummun osuma lasketaan lyönniksi. Ohjaimen oma aikaleima
+   siirtää lyönnin oikeaan hetkeen, joten kyselyväli ei lisää viivettä. */
+const padPrev=new Map();
+function padName(){try{const g=[...navigator.getGamepads()].find(Boolean);return g?g.id.replace(/\s*\(.*\)\s*$/,'').trim()||'Peliohjain':null;}catch(e){return null;}}
+function showPad(){const n=padName(),el=$('padinfo');el.hidden=!n;if(n)el.textContent=`Rumpu/peliohjain yhdistetty: ${n}. Osu mihin tahansa kohtaan rumpua.`;}
+function pollPads(){
+  let pads;try{pads=navigator.getGamepads?navigator.getGamepads():[];}catch(e){return;}
+  for(const g of pads){ if(!g) continue;
+    const prev=padPrev.get(g.index)||[],now=g.buttons.map(b=>b.pressed||b.value>.5);
+    const axes=g.axes.map(a=>Math.abs(a)>.6),pa=padPrev.get('a'+g.index)||[];
+    let hit=now.some((p,k)=>p&&!prev[k])||axes.some((p,k)=>p&&!pa[k]);
+    padPrev.set(g.index,now);padPrev.set('a'+g.index,axes);
+    if(hit&&(mode==='play'||mode==='idle'||mode==='result')){
+      const lag=g.timestamp?Math.max(0,Math.min(.05,(performance.now()-g.timestamp)/1000)):0;
+      if(ctx&&ctx.state!=='running'&&mode!=='play'){$('fb').innerHTML='Klikkaa kerran sivua<small>Selain sallii äänet vasta ensimmäisen klikkauksen jälkeen</small>';$('fb').style.color='var(--gold)';}
+      tap(mode==='play'?lag:0);
+    }
+  }
+}
+if('getGamepads' in navigator){
+  addEventListener('gamepadconnected',()=>{showPad();});addEventListener('gamepaddisconnected',showPad);
+  setInterval(pollPads,4);
+}
 $('cal').addEventListener('input',e=>$('calv').textContent=e.target.value+' ms');
 
 renderMain(false);renderCard();
