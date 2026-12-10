@@ -233,7 +233,9 @@ const LV=[
 const NEED=12;
 const KANA=['ヴェリディス・クオ','ヴェリ・ディス・クオ','ベリー・ディス・クオ','ベリー・ディス・コー','ベリー・ディスコ','ディスコ・ベリー','ディスカバリー'];
 const EPK=['エピソード・ワン','エピソード・ツー','エピソード・スリー','エピソード・フォー','エピソード・ファイブ','ファイナル・エピソード'];
-const EPE=['Episode one','Episode two','Episode three','Episode four','Episode five','Final episode'];
+/* japanienglanti latinalaisin kirjaimin: tätä luetaan, jos japanilaista ääntä ei löydy (esim. iPhonen Firefox) */
+const EPE=['Episoodo wan','Episoodo tsuu','Episoodo surii','Episoodo foo','Episoodo faibu','Fainaru episoodo'];
+const ROMA=['Veridisu kuo','Veri, disu, kuo','Berii, disu, kuo','Berii, disu, koo','Berii disuko','Disuko berii','Disukabarii'];
 /* robottilaulu: [kahdeksasosa, tavu, pituus kahdeksasosina] */
 const CHANT=[
  [[0,'ve',1],[1,'ri',1],[2,'dis',1],[4,'kwo',2]],
@@ -254,7 +256,7 @@ function pickVoices(){try{const v=speechSynthesis.getVoices()||[];voiceCount=v.l
   const ja=v.filter(x=>/^ja([-_]|$)/i.test(x.lang));
   jaVoice=ja.find(x=>FEMALE_JA.test(x.name))||ja.find(x=>!MALE_JA.test(x.name))||ja[0]||null;
   enVoice=v.find(x=>/^en/i.test(x.lang))||null;}catch(e){}}
-try{pickVoices();speechSynthesis.onvoiceschanged=pickVoices;}catch(e){}
+try{pickVoices();speechSynthesis.onvoiceschanged=pickVoices;let n=0;const iv0=setInterval(()=>{pickVoices();if(jaVoice||++n>40)clearInterval(iv0);},250);}catch(e){}
 /* say palauttaa lupauksen, joka täyttyy kun kuuluttaja on puhunut loppuun (varalla aikaraja) */
 let curUtt=null;
 function say(ja,en,{rate=1,pitch=1.3}={}){
@@ -263,7 +265,7 @@ function say(ja,en,{rate=1,pitch=1.3}={}){
     let done=false;const fin=()=>{if(!done){done=true;res();}};
     try{speechSynthesis.cancel();pickVoices();
       /* englanti vain, jos lista on saatu eikä siinä ole yhtään japanilaista ääntä */
-      const useJa=!!jaVoice||voiceCount===0;
+      const useJa=!!jaVoice; /* japanilaiset merkit vain varmistetulle japanilaiselle äänelle */
       const u=new SpeechSynthesisUtterance(useJa?ja:en);curUtt=u;
       if(useJa){u.lang='ja-JP';if(jaVoice)u.voice=jaVoice;}else{if(enVoice)u.voice=enVoice;u.lang='en-US';}
       u.rate=Math.min(rate,.92);u.pitch=1.2;u.volume=1;u.onend=fin; /* sama ääni kaikkialla: korkeampi pitch kuulosti peltipurkilta */
@@ -420,7 +422,7 @@ function judge(n,res,off){
   fb.innerHTML=(res==='perfect'?'Täydellinen!':res==='good'?'Hyvä':'Ohi')+(off==null?'':`<small>${off>0?'+':''}${Math.round(off)} ms ${off>0?'myöhässä':'etuajassa'}</small>`);
   fb.style.color=res==='perfect'?'var(--pink)':res==='good'?'var(--lil)':'var(--mute)';
   if(n.fin){ if(res==='miss'){finE=null;} else {mode='cut';stopMusic();lastRank=rankOf();setTimeout(runCut,250);} }
-  else if(st.power>=NEED&&!finE){if(!saidFull){saidFull=true;say('パワー・マックス! ゴー!','Power max! Go!',{rate:1.15,pitch:1.6});}fb.innerHTML='Muunnos valmis!<small>Osu kultaiseen iskuun</small>';fb.style.color='var(--gold)';}
+  else if(st.power>=NEED&&!finE){if(!saidFull){saidFull=true;say('パワー・マックス! ゴー!','Pawaa makkusu! Goo!',{rate:1.15,pitch:1.6});}fb.innerHTML='Muunnos valmis!<small>Osu kultaiseen iskuun</small>';fb.style.color='var(--gold)';}
   renderStats();
 }
 function tap(lag=0){
@@ -509,7 +511,7 @@ function playTitle(i){
       $('tep').animate([{transform:'scale(2.2)',opacity:0},{transform:'scale(.95)',opacity:1,offset:.6},{transform:'none'}],{duration:500,easing:'ease-out'});
       $('tjt').animate([{transform:'translateX(-60vw)'},{transform:'none'}],{duration:450,delay:250,fill:'backwards',easing:'cubic-bezier(.2,.9,.2,1)'});}
     if(ctx){const t=ctx.currentTime;osc('sawtooth',hz(57),t,.01,.12,.25);osc('sawtooth',hz(64),t+.12,.01,.12,.25);osc('sawtooth',hz(69),t+.24,.01,.14,.6);kick(t+.24,.8);}
-    const spoken=say(`${EPK[i]}! ${KANA[i]}!`,`${EPE[i]}! ${CHIP[i]}!`,{rate:1.05,pitch:1.4});
+    const spoken=say(`${EPK[i]}! ${KANA[i]}!`,`${EPE[i]}! ${ROMA[i]}!`,{rate:1.05,pitch:1.4});
     const end=skip=>{if(tok!==cutTok)return;cutTok++;if(skip)hush();ov.hidden=true;res();};
     titleEnd=()=>end(true);
     /* musiikki alkaa vasta, kun kuuluttaja on puhunut loppuun ja pitänyt pienen tauon */
@@ -532,7 +534,7 @@ async function runCut(){
   $('cw').querySelectorAll('.ch').forEach(e=>{if(L.hot.includes(e.dataset.id))e.classList.add('new');});
   /* kuuluttaja lausuu ensin vanhan sanan rauhassa */
   const pad0=ctx.currentTime;chord(pad0,[45,41,48,43,45,45][i],2.2,.03);
-  await Promise.all([say(`${KANA[i]}…`,`${CHIP[i]}…`,{rate:.9,pitch:1.2}),sleep(900)]);if(!ok())return;
+  await Promise.all([say(`${KANA[i]}…`,`${ROMA[i]}…`,{rate:.9,pitch:1.2}),sleep(900)]);if(!ok())return;
   await sleep(250);if(!ok())return;
   /* jännite nousee */
   riser(ctx.currentTime,1.15);
@@ -561,7 +563,7 @@ async function runCut(){
   })[L.fx]();
   $('sfx').textContent=L.sfx;
   let spoken=Promise.resolve();
-  setTimeout(()=>{if(ok())spoken=say(`${KANA[i+1]}!`,`${CHIP[i+1]}!`,{rate:L.fx==='awaken'?.8:1.1,pitch:1.6});},L.fx==='awaken'?950:150);
+  setTimeout(()=>{if(ok())spoken=say(`${KANA[i+1]}!`,`${ROMA[i+1]}!`,{rate:L.fx==='awaken'?.8:1.1,pitch:1.6});},L.fx==='awaken'?950:150);
   if(!reduce)$('sfx').animate([{transform:'scale(3) rotate(-25deg)',opacity:0},{transform:'scale(.9)',opacity:1,offset:.5},{transform:'scale(1.05)',offset:.75},{transform:'none'}],{duration:450,easing:'ease-out'});
   await sleep(L.fx==='awaken'?1500:900);if(!ok())return;
   $('sub').innerHTML=`<span class="jp">${L.jp}</span>${CHIP[i]} → ${CHIP[i+1]}`;
@@ -626,9 +628,9 @@ function finale(){
   crowd(t0+.6,4.5);crowd(g0+56*q,5);
   master=real;
   const at=(t,fn)=>finTimers.push(setTimeout(()=>{if(finOn)fn();},Math.max(0,(t-ctx.currentTime)*1000)));
-  at(t0+.7,()=>say('ディスカバリー! コングラチュレーション!','Discovery! Congratulations!',{rate:1,pitch:1.5}));
+  at(t0+.7,()=>say('ディスカバリー! コングラチュレーション!','Disukabarii! Kongurachureeshon!',{rate:1,pitch:1.5}));
   for(let bar=0;bar<8;bar++) at(g0+bar*8*q,()=>{fireworks(2+bar%3);if(!reduce)ov.animate([{filter:'brightness(1.6)'},{filter:'none'}],{duration:300});});
-  at(g0+64*q,()=>{say('ベリー・ディスコ! サンキュー!','Very disco! Thank you!',{rate:1,pitch:1.4});$('kan').hidden=false;
+  at(g0+64*q,()=>{say('ベリー・ディスコ! サンキュー!','Berii disuko! Sankyuu!',{rate:1,pitch:1.4});$('kan').hidden=false;
     if(!reduce)$('kan').animate([{transform:'scale(5)',opacity:0},{transform:'scale(.9)',opacity:1,offset:.7},{transform:'none'}],{duration:450,easing:'ease-in'});impact(ctx.currentTime,45);});
   confettiLoop();$('fagain').focus({preventScroll:true});
 }
