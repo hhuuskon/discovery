@@ -245,7 +245,15 @@ const CHANT=[
  [[0,'dis',1],[1,'ko',1],[2,'ve',1],[3,'ri',2]]];
 const MEL=[69,72,71,67];
 let jaVoice=null,enVoice=null;
-function pickVoices(){try{const v=speechSynthesis.getVoices();jaVoice=v.find(x=>/^ja/i.test(x.lang))||null;enVoice=v.find(x=>/^en/i.test(x.lang))||null;}catch(e){}}
+/* Japanilainen naisääni ensisijaisesti. iOS:llä (kaikki iPhonen selaimet ovat WebKitiä) äänilista on
+   usein tyhjä eikä voiceschanged aina laukea, joten lista haetaan uudelleen joka puheella, eikä
+   englantiin vaihdeta pelkän tyhjän listan takia. */
+const FEMALE_JA=/kyoko|haruka|ayumi|nanami|sayaka|mizuki|o-ren|google 日本語|female/i,MALE_JA=/otoya|hattori|ichiro|keita|male/i;
+let voiceCount=0;
+function pickVoices(){try{const v=speechSynthesis.getVoices()||[];voiceCount=v.length;
+  const ja=v.filter(x=>/^ja([-_]|$)/i.test(x.lang));
+  jaVoice=ja.find(x=>FEMALE_JA.test(x.name))||ja.find(x=>!MALE_JA.test(x.name))||ja[0]||null;
+  enVoice=v.find(x=>/^en/i.test(x.lang))||null;}catch(e){}}
 try{pickVoices();speechSynthesis.onvoiceschanged=pickVoices;}catch(e){}
 /* say palauttaa lupauksen, joka täyttyy kun kuuluttaja on puhunut loppuun (varalla aikaraja) */
 let curUtt=null;
@@ -253,8 +261,11 @@ function say(ja,en,{rate=1,pitch=1.3}={}){
   return new Promise(res=>{
     if(!window.speechSynthesis) return res();
     let done=false;const fin=()=>{if(!done){done=true;res();}};
-    try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(jaVoice?ja:en);curUtt=u;
-      if(jaVoice){u.voice=jaVoice;u.lang=jaVoice.lang;}else{if(enVoice)u.voice=enVoice;u.lang='en-US';}
+    try{speechSynthesis.cancel();pickVoices();
+      /* englanti vain, jos lista on saatu eikä siinä ole yhtään japanilaista ääntä */
+      const useJa=!!jaVoice||voiceCount===0;
+      const u=new SpeechSynthesisUtterance(useJa?ja:en);curUtt=u;
+      if(useJa){u.lang='ja-JP';if(jaVoice)u.voice=jaVoice;}else{if(enVoice)u.voice=enVoice;u.lang='en-US';}
       u.rate=Math.min(rate,.92);u.pitch=1.2;u.volume=1;u.onend=fin; /* sama ääni kaikkialla: korkeampi pitch kuulosti peltipurkilta */
       u.onerror=fin;speechSynthesis.speak(u);
       setTimeout(fin,7000);
@@ -645,6 +656,10 @@ $('fclose').addEventListener('click',()=>{closeFinale();mode='idle';renderMain(f
 $('ttl').addEventListener('pointerdown',skipOverlay);$('cut').addEventListener('pointerdown',skipOverlay);
 
 /* ---------- Syöte ---------- */
+let speechUnlocked=false;
+function unlockSpeech(){if(speechUnlocked||!window.speechSynthesis)return;speechUnlocked=true;
+  try{const u=new SpeechSynthesisUtterance(' ');u.volume=0;u.lang='ja-JP';speechSynthesis.speak(u);pickVoices();}catch(e){}}
+addEventListener('pointerdown',unlockSpeech,{capture:true});addEventListener('keydown',unlockSpeech,{capture:true});
 $('pad').addEventListener('pointerdown',e=>{e.preventDefault();initAudio();tap();});
 const DRUMKEYS=['KeyD','KeyF','KeyJ','KeyK'];
 document.addEventListener('keydown',e=>{
